@@ -1,5 +1,5 @@
 import { API_CONFIG } from './config';
-import { supabase } from './supabaseClient';
+import { supabase, supabaseAdmin } from './supabaseClient';
 import { 
   SharedHikingSpot, 
   SharedTrailRoute, 
@@ -280,9 +280,22 @@ class ApiClient {
         profiles:user_id(username, full_name, avatar_url),
         hiking_spots:hiking_spot_id(name)
       `)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
     
-    if (error) throw error;
+    if (error) {
+      console.error('Error in getReviews:', error);
+      // Fallback to simpler query
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from('reviews')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      
+      if (fallbackError) throw fallbackError;
+      return fallbackData || [];
+    }
+    
     return data || [];
   }
 
@@ -394,9 +407,22 @@ class ApiClient {
         hiking_spots:hiking_spot_id(name, difficulty, latitude, longitude),
         trail_routes:trail_route_id(route_name, difficulty)
       `)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false })
+      .limit(50);
     
-    if (error) throw error;
+    if (error) {
+      console.error('Error in getAllUserActivities:', error);
+      // Fallback to simpler query if complex query fails
+      const { data: fallbackData, error: fallbackError } = await supabase
+        .from('hike_records')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      
+      if (fallbackError) throw fallbackError;
+      return fallbackData || [];
+    }
+    
     return data || [];
   }
 
@@ -442,7 +468,7 @@ class ApiClient {
   }
 
   async deleteForumPost(id: string): Promise<void> {
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('forum_posts')
       .delete()
       .eq('id', id);
@@ -487,7 +513,7 @@ class ApiClient {
   }
 
   async deleteForumComment(id: string): Promise<void> {
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('forum_comments')
       .delete()
       .eq('id', id);
@@ -521,7 +547,7 @@ class ApiClient {
   }
 
   async deleteForumPostMedia(id: string): Promise<void> {
-    const { error } = await supabase
+    const { error } = await supabaseAdmin
       .from('forum_post_media')
       .delete()
       .eq('id', id);

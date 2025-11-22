@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Slider with External Arrows</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Main slider container */
+        .slider-container {
+            position: relative;
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        /* Flex wrapper for arrows and image */
+        .slider-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            width: 100%;
+            padding: 0 60px; /* Space for arrows */
+        }
+
+        /* Image container - centered with max width */
+        .image-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 16/10;
+            overflow: hidden;
+            background: #f8f9fa;
+        }
+
+        /* Images */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .slide.active {
+            opacity: 1;
+        }
+
+        .slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* Navigation arrows - positioned outside image */
+        .nav-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 10;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-arrow:hover {
+            background: rgba(255, 255, 255, 1);
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .nav-arrow:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        /* Left arrow - positioned on the left side */
+        .nav-arrow.prev {
+            left: 10px;
+        }
+
+        /* Right arrow - positioned on the right side */
+        .nav-arrow.next {
+            right: 10px;
+        }
+
+        /* Arrow icons */
+        .arrow-icon {
+            width: 20px;
+            height: 20px;
+            fill: #333;
+            transition: transform 0.2s ease;
+        }
+
+        .nav-arrow:hover .arrow-icon.prev-icon {
+            transform: translateX(-2px);
+        }
+
+        .nav-arrow:hover .arrow-icon.next-icon {
+            transform: translateX(2px);
+        }
+
+        /* Dots indicator */
+        .dots-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 20px;
+            background: white;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ddd;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .dot.active {
+            width: 30px;
+            border-radius: 5px;
+            background: #667eea;
+        }
+
+        .dot:hover {
+            background: #999;
+        }
+
+        .dot.active:hover {
+            background: #5a6fd8;
+        }
+
+        /* Counter */
+        .counter {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+            z-index: 5;
+            backdrop-filter: blur(10px);
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .slider-wrapper {
+                padding: 0 45px; /* Reduced space for mobile */
+            }
+
+            .nav-arrow {
+                width: 40px;
+                height: 40px;
+            }
+
+            .nav-arrow.prev {
+                left: 5px;
+            }
+
+            .nav-arrow.next {
+                right: 5px;
+            }
+
+            .arrow-icon {
+                width: 16px;
+                height: 16px;
+            }
+
+            .counter {
+                top: 10px;
+                right: 10px;
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+
+            .dots-container {
+                padding: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .slider-wrapper {
+                padding: 0 35px; /* Further reduced for small screens */
+            }
+
+            .nav-arrow {
+                width: 35px;
+                height: 35px;
+            }
+
+            .arrow-icon {
+                width: 14px;
+                height: 14px;
+            }
+
+            .slider-container {
+                border-radius: 15px;
+            }
+        }
+
+        /* Loading state */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 400px;
+            background: #f8f9fa;
+            color: #666;
+            font-size: 18px;
+        }
+
+        /* Demo info */
+        .demo-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 12px;
+            color: #666;
+            z-index: 5;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body>
+    <div class="slider-container">
+        <div class="demo-info">
+            External Arrow Slider Demo
+        </div>
+        
+        <div class="slider-wrapper">
+            <!-- Left Navigation Arrow -->
+            <button class="nav-arrow prev" onclick="changeSlide(-1)" aria-label="Previous image">
+                <svg class="arrow-icon prev-icon" viewBox="0 0 24 24">
+                    <path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+
+            <!-- Image Container -->
+            <div class="image-container">
+                <div class="slide active">
+                    <img src="https://picsum.photos/seed/slide1/800/500.jpg" alt="Slide 1">
+                </div>
+                <div class="slide">
+                    <img src="https://picsum.photos/seed/slide2/800/500.jpg" alt="Slide 2">
+                </div>
+                <div class="slide">
+                    <img src="https://picsum.photos/seed/slide3/800/500.jpg" alt="Slide 3">
+                </div>
+                <div class="slide">
+                    <img src="https://picsum.photos/seed/slide4/800/500.jpg" alt="Slide 4">
+                </div>
+                <div class="slide">
+                    <img src="https://picsum.photos/seed/slide5/800/500.jpg" alt="Slide 5">
+                </div>
+                
+                <!-- Counter -->
+                <div class="counter">1 / 5</div>
+            </div>
+
+            <!-- Right Navigation Arrow -->
+            <button class="nav-arrow next" onclick="changeSlide(1)" aria-label="Next image">
+                <svg class="arrow-icon next-icon" viewBox="0 0 24 24">
+                    <path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Dots Indicator -->
+        <div class="dots-container">
+            <span class="dot active" onclick="goToSlide(0)"></span>
+            <span class="dot" onclick="goToSlide(1)"></span>
+            <span class="dot" onclick="goToSlide(2)"></span>
+            <span class="dot" onclick="goToSlide(3)"></span>
+            <span class="dot" onclick="goToSlide(4)"></span>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const dots = document.querySelectorAll('.dot');
+        const counter = document.querySelector('.counter');
+        const totalSlides = slides.length;
+
+        function showSlide(index) {
+            // Wrap around for infinite scrolling
+            if (index >= totalSlides) {
+                currentSlide = 0;
+            } else if (index < 0) {
+                currentSlide = totalSlides - 1;
+            } else {
+                currentSlide = index;
+            }
+
+            // Hide all slides
+            slides.forEach(slide => slide.classList.remove('active'));
+            dots.forEach(dot => dot.classList.remove('active'));
+
+            // Show current slide
+            slides[currentSlide].classList.add('active');
+            dots[currentSlide].classList.add('active');
+
+            // Update counter
+            counter.textContent = `${currentSlide + 1} / ${totalSlides}`;
+        }
+
+        function changeSlide(direction) {
+            showSlide(currentSlide + direction);
+        }
+
+        function goToSlide(index) {
+            showSlide(index);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft') {
+                changeSlide(-1);
+            } else if (e.key === 'ArrowRight') {
+                changeSlide(1);
+            }
+        });
+
+        // Touch/swipe support for mobile
+        let touchStartX = 0;
+        let touchEndX = 0;
+        const imageContainer = document.querySelector('.image-container');
+
+        imageContainer.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        });
+
+        imageContainer.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = touchStartX - touchEndX;
+            
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    changeSlide(1); // Swipe left, go next
+                } else {
+                    changeSlide(-1); // Swipe right, go previous
+                }
+            }
+        }
+
+        // Auto-play (optional - comment out if not needed)
+        let autoPlayInterval;
+        
+        function startAutoPlay() {
+            autoPlayInterval = setInterval(() => {
+                changeSlide(1);
+            }, 5000); // Change slide every 5 seconds
+        }
+
+        function stopAutoPlay() {
+            clearInterval(autoPlayInterval);
+        }
+
+        // Start auto-play on load
+        startAutoPlay();
+
+        // Pause auto-play on hover
+        const sliderContainer = document.querySelector('.slider-container');
+        sliderContainer.addEventListener('mouseenter', stopAutoPlay);
+        sliderContainer.addEventListener('mouseleave', startAutoPlay);
+
+        // Pause auto-play on touch
+        imageContainer.addEventListener('touchstart', stopAutoPlay);
+        imageContainer.addEventListener('touchend', startAutoPlay);
+    </script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+﻿{
+    "mt manunggal": {
+        "image": "/images/mt manunggal/2.jpg",
+        "gpx": "/gpx/Mount Manunggal/7th-annual-balamban-race-to-mt-manunggal-march-21-2010.gpx"
+    },
+    "osmena peak": {
+        "image": "/images/osmena peak/2.jpg",
+        "gpx": "/gpx/Osmena Peak/mantalongon-osmena-peak-kawasan-falls.gpx"
+    },
+    "mt kapayas": {
+        "image": "/images/mt kapayas/2.jpg",
+        "gpx": "/gpx/Mount Kapayas/Mt. Kapayas in Catmon.gpx"
+    },
+    "mt lanaya": {
+        "image": "/images/mt lanaya/2.jpg",
+        "gpx": "/gpx/Mount Lanaya/Mount Lanaya via Legaspi.gpx"
+    },
+    "spartantrail": {
+        "image": "/images/spartantrail/2.jpg",
+        "gpx": null
+    },
+    "Mount Tagaytay": {
+        "image": "/images/Mount Tagaytay/1.webp",
+        "gpx": "/gpx/Mount Tagaytay/Malubog Lake Loop.gpx"
+    },
+    "mt mago": {
+        "image": "/images/mt mago/2.webp",
+        "gpx": "/gpx/Mount Mago/Mago Peak.gpx"
+    },
+    "mt kan-irag": {
+        "image": "/images/mt kan-irag/2.jpg",
+        "gpx": "/gpx/Mount Kan-irag/budlaan-sirao-malubog-babag-napo-guadalupe-church.gpx"
+    },
+    "mt naupa": {
+        "image": "/images/mt naupa/2.jpg",
+        "gpx": "/gpx/Mount Naupa/budlaan-sirao-malubog-babag-napo-guadalupe-church.gpx"
+    },
+    "mount latoy": {
+        "image": "/images/mount latoy/2.jpg",
+        "gpx": null
+    },
+    "casino peak": {
+        "image": "/images/casino peak/2.jpg",
+        "gpx": "/gpx/Casino Peak/Lugsangan Peak.gpx"
+    },
+    "mt kalbasan": {
+        "image": "/images/mt kalbasan/2.jpg",
+        "gpx": null
+    },
+    "Lugsangan Peak": {
+        "image": "/images/Lugsangan Peak/1.jpg",
+        "gpx": "/gpx/Lugsangan Peak/Lugsangan Peak.gpx"
+    },
+    "mt mauyog": {
+        "image": "/images/mt mauyog/2.jpg",
+        "gpx": "/gpx/Mount Mauyog/Mount Mauyog via Tagbao.gpx"
+    },
+    "mount-babag": {
+        "image": "/images/mount-babag/2.jpg",
+        "gpx": null
+    },
+    "Mount Kan-irag / Sirao Peak": {
+        "image": "/images/mt kan-irag/2.jpg",
+        "gpx": "/gpx/Mount Kan-irag/budlaan-sirao-malubog-babag-napo-guadalupe-church.gpx"
+    },
+    "Mount Lantoy": {
+        "image": "/images/mount latoy/2.jpg",
+        "gpx": null
+    },
+    "Spartan Trail": {
+        "image": "/images/spartantrail/2.jpg",
+        "gpx": null
+    },
+    "Mount Kalbasaan": {
+        "image": "/images/mt kalbasan/2.jpg",
+        "gpx": null
+    }
+}

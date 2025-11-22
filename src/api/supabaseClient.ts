@@ -13,7 +13,24 @@ export const supabase: SupabaseClient = createClient(
     },
     global: {
       headers: {
-        'X-Client-Info': 'admin-dashboard',
+        'Content-Type': 'application/json',
+      },
+    },
+  }
+);
+
+// Admin client with service role key for admin operations
+export const supabaseAdmin: SupabaseClient = createClient(
+  SHARED_API_CONFIG.SUPABASE_URL,
+  SHARED_API_CONFIG.SUPABASE_SERVICE_KEY,
+  {
+    auth: {
+      autoRefreshToken: false,
+      persistSession: false,
+    },
+    global: {
+      headers: {
+        'Content-Type': 'application/json',
       },
     },
   }

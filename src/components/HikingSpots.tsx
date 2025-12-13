@@ -6,13 +6,16 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { Plus, Map, Upload, Edit, Trash2, Star, MapPin, Mountain, Search, ZoomIn, ZoomOut, Maximize2, X, Info, FileDown } from 'lucide-react';
+import { Plus, Map, Upload, Edit, Trash2, Star, MapPin, Mountain, Search, ZoomIn, ZoomOut, Maximize2, X, Info, FileDown, Activity } from 'lucide-react';
 import assetsMap from '../assets-map.json';
+import { GpxContainer } from './HikingGpxGallery';
 
 export function HikingSpots() {
   const [showSpotModal, setShowSpotModal] = useState(false);
   const [showTrailEditor, setShowTrailEditor] = useState(false);
+  const [showViewDetailsModal, setShowViewDetailsModal] = useState(false);
   const [selectedSpot, setSelectedSpot] = useState<HikingSpot | null>(null);
+  const [selectedViewSpot, setSelectedViewSpot] = useState<HikingSpot | null>(null);
   const [editingSpot, setEditingSpot] = useState<HikingSpot | null>(null);
   const [hikingSpots, setHikingSpots] = useState<HikingSpot[]>([]);
   const [trailRoutes, setTrailRoutes] = useState<TrailRoute[]>([]);
@@ -290,7 +293,13 @@ export function HikingSpots() {
                       <Map className="w-4 h-4 mr-2" />
                       Edit Trail
                     </Button>
-                    <Button className="bg-white hover:bg-[#FAFAFA] text-[#757575] border border-[#E0E0E0] rounded-lg">
+                    <Button
+                      onClick={() => {
+                        setSelectedViewSpot(spot);
+                        setShowViewDetailsModal(true);
+                      }}
+                      className="bg-white hover:bg-[#FAFAFA] text-[#757575] border border-[#E0E0E0] rounded-lg"
+                    >
                       <Map className="w-4 h-4 mr-2" />
                       View Details
                     </Button>
@@ -333,6 +342,171 @@ export function HikingSpots() {
         setShowTrailEditor(false);
         setSelectedSpot(null);
       }} />}
+
+      {showViewDetailsModal && selectedViewSpot && (
+        <ViewDetailsModal
+          spot={selectedViewSpot}
+          onClose={() => {
+            setShowViewDetailsModal(false);
+            setSelectedViewSpot(null);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ... (SpotModal and TrailEditorModal remain)
+
+function ViewDetailsModal({ spot, onClose }: { spot: HikingSpot, onClose: () => void }) {
+  const [gpxFiles, setGpxFiles] = useState<string[]>([]);
+  const [selectedGpx, setSelectedGpx] = useState<string | null>(null);
+
+  useEffect(() => {
+    const normalize = (name: string) => name.toLowerCase().replace(/mt\.?\s/g, 'mount ').replace(/-/g, ' ').trim();
+    const normalizedSpotName = normalize(spot.name);
+    const key = Object.keys(assetsMap).find(k => normalize(k) === normalizedSpotName);
+
+    if (key) {
+      const assetData = (assetsMap as any)[key];
+      // Use gpxFiles array if available, otherwise fallback to single gpx or empty array
+      const files = assetData.gpxFiles || (assetData.gpx ? [assetData.gpx] : []);
+      setGpxFiles(files);
+      if (files.length > 0) {
+        setSelectedGpx(files[0]);
+      }
+    }
+  }, [spot]);
+
+  const getCleanName = (path: string) => {
+    const filename = path.split('/').pop() || '';
+    return filename.replace('.gpx', '').replace(/-/g, ' ');
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in">
+      <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-hidden animate-in slide-in-from-bottom-4 relative flex flex-col">
+        {/* Header */}
+        <div className="p-6 border-b border-[#E0E0E0] flex items-center justify-between bg-white z-10">
+          <div>
+            <h2 className="text-2xl font-bold text-[#2c3e50]">{spot.name}</h2>
+            <p className="text-[#757575] flex items-center gap-2 text-sm mt-1">
+              <MapPin className="w-4 h-4" />
+              {spot.latitude}, {spot.longitude}
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className={`px-4 py-1.5 rounded-full text-sm font-bold tracking-wide uppercase ${spot.difficulty === 'Expert' ? 'bg-[#FFEBEE] text-[#D32F2F]' :
+                spot.difficulty === 'Advanced' ? 'bg-[#FFF3E0] text-[#F57C00]' :
+                  spot.difficulty === 'Intermediate' ? 'bg-[#E3F2FD] text-[#1976D2]' :
+                    'bg-[#E8F5E9] text-[#388E3C]'
+              }`}>
+              {spot.difficulty}
+            </span>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-[#FAFAFA] rounded-full transition-colors border border-[#E0E0E0]"
+            >
+              <X className="w-5 h-5 text-[#757575]" />
+            </button>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 overflow-auto p-6 bg-[#FAFAFA]">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
+
+            {/* Left Column: Map (Takes up 2/3 space on large screens) */}
+            <div className="lg:col-span-2 flex flex-col gap-6">
+              {/* Map Container */}
+              <div className="bg-white rounded-2xl shadow-sm border border-[#E0E0E0] overflow-hidden min-h-[500px] relative">
+                {selectedGpx ? (
+                  <GpxContainer key={selectedGpx} spot={spot} gpxUrl={selectedGpx} />
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center text-[#757575] p-12">
+                    <Mountain className="w-16 h-16 text-[#E0E0E0] mb-4" />
+                    <p className="text-lg font-medium">No GPX track selected</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Description */}
+              <div className="bg-white rounded-2xl shadow-sm border border-[#E0E0E0] p-6">
+                <h3 className="text-lg font-bold text-[#2c3e50] mb-3">About this Trail</h3>
+                <p className="text-[#757575] leading-relaxed">
+                  {spot.description || "No description available for this hiking spot."}
+                </p>
+              </div>
+            </div>
+
+            {/* Right Column: Trail Routes List */}
+            <div className="lg:col-span-1 flex flex-col gap-6">
+              <div className="bg-white rounded-2xl shadow-sm border border-[#E0E0E0] p-6">
+                <h3 className="text-lg font-bold text-[#2c3e50] mb-4">Trail Routes</h3>
+
+                {gpxFiles.length > 0 ? (
+                  <div className="space-y-3">
+                    {gpxFiles.map((file, index) => (
+                      <button
+                        key={index}
+                        onClick={() => setSelectedGpx(file)}
+                        className={`w-full text-left p-4 rounded-xl border transition-all duration-200 group ${selectedGpx === file
+                            ? 'border-[#3498db] bg-[#E3F2FD] shadow-sm'
+                            : 'border-[#E0E0E0] hover:border-[#3498db] hover:bg-[#FAFAFA]'
+                          }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className={`w-2 h-2 rounded-full ${selectedGpx === file ? 'bg-[#3498db]' : 'bg-[#BDBDBD]'}`} />
+                            <span className={`font-semibold ${selectedGpx === file ? 'text-[#1976D2]' : 'text-[#424242]'}`}>
+                              Route {index + 1}
+                            </span>
+                          </div>
+                          {selectedGpx === file && <Activity className="w-4 h-4 text-[#3498db]" />}
+                        </div>
+                        <p className={`text-sm capitalize line-clamp-2 ${selectedGpx === file ? 'text-[#1E88E5]' : 'text-[#757575]'}`}>
+                          {getCleanName(file)}
+                        </p>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-[#757575]">
+                    <p>No GPX files found for this location.</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Stats Summary (Optional, could be dynamic based on selected GPX) */}
+              <div className="bg-[#3498db] rounded-2xl shadow-sm p-6 text-white">
+                <h3 className="font-bold text-lg mb-4 flex items-center gap-2">
+                  <Info className="w-5 h-5" />
+                  Trail Stats
+                </h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <p className="text-white/80 text-xs uppercase font-semibold">Difficulty</p>
+                    <p className="font-medium text-lg">{spot.difficulty}</p>
+                  </div>
+                  <div>
+                    <p className="text-white/80 text-xs uppercase font-semibold">Est. Time</p>
+                    <p className="font-medium text-lg">{Math.floor(spot.estimated_duration / 60)}h {spot.estimated_duration % 60}m</p>
+                  </div>
+                  <div>
+                    <p className="text-white/80 text-xs uppercase font-semibold">Elevation</p>
+                    <p className="font-medium text-lg">{spot.elevation}m</p>
+                  </div>
+                  <div>
+                    <p className="text-white/80 text-xs uppercase font-semibold">Length</p>
+                    <p className="font-medium text-lg">{spot.trail_length}km</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

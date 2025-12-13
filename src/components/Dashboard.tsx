@@ -13,6 +13,7 @@ export function Dashboard() {
     totalReviews: 0
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     loadDashboardData();
@@ -21,15 +22,36 @@ export function Dashboard() {
   const loadDashboardData = async () => {
     try {
       setLoading(true);
+      setError(null);
       const [activitiesData, statsData] = await Promise.all([
-        apiClient.getAllUserActivities(),
-        apiClient.getDashboardStats()
+        apiClient.getAllUserActivities().catch(err => {
+          console.error('Activities failed, using empty array:', err);
+          return [];
+        }),
+        apiClient.getDashboardStats().catch(err => {
+          console.error('Stats failed, using zeros:', err);
+          return {
+            totalUsers: 0,
+            totalSpots: 0,
+            totalActivities: 0,
+            totalReviews: 0
+          };
+        })
       ]);
       
       setActivities(activitiesData.slice(0, 10)); // Show latest 10 activities
       setStats(statsData);
     } catch (error) {
       console.error('Failed to load dashboard data:', error);
+      setError('Failed to load dashboard data. Please try again.');
+      // Set fallback data
+      setStats({
+        totalUsers: 0,
+        totalSpots: 0,
+        totalActivities: 0,
+        totalReviews: 0
+      });
+      setActivities([]);
     } finally {
       setLoading(false);
     }
@@ -57,6 +79,21 @@ export function Dashboard() {
         <h1 className="mb-2">Dashboard</h1>
         <p className="text-[#757575]">Welcome back! Here's what's happening with Ascentra today.</p>
       </div>
+
+      {/* Error Display */}
+      {error && (
+        <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
+          <div className="flex items-center justify-between">
+            <div className="text-red-700">{error}</div>
+            <Button 
+              onClick={loadDashboardData}
+              className="bg-red-600 hover:bg-red-700 text-white rounded-lg"
+            >
+              Retry
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-4 gap-6 mb-8">

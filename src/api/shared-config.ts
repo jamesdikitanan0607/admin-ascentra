@@ -106,6 +106,17 @@ export interface SharedForumLike {
   created_at: string;
 }
 
+export interface SharedNotification {
+  id: string;
+  user_id: string;
+  type: 'warning' | 'info' | 'success' | 'error';
+  title: string;
+  message: string;
+  is_read: boolean;
+  created_at: string;
+  metadata?: any;
+}
+
 // Shared API Endpoints
 export const SHARED_API_ENDPOINTS = {
   // Hiking Spots
@@ -166,6 +177,11 @@ export const SHARED_API_ENDPOINTS = {
     BY_ID: (id: string) => `/rest/v1/forum_likes?id=eq.${id}`,
     BY_POST: (postId: string) => `/rest/v1/forum_likes?post_id=eq.${postId}`,
     BY_USER: (userId: string) => `/rest/v1/forum_likes?user_id=eq.${userId}`
+  },
+  // Notifications
+  NOTIFICATIONS: {
+    BASE: '/rest/v1/notifications',
+    BY_USER: (userId: string) => `/rest/v1/notifications?user_id=eq.${userId}`
   }
 };
 
@@ -242,17 +258,17 @@ export const validateTrailRoute = (route: any): route is SharedTrailRoute => {
 
 export const validateForumPost = (post: any): boolean => {
   return post &&
-         typeof post.id === 'string' &&
-         typeof post.user_id === 'string' &&
-         typeof post.title === 'string' &&
-         typeof post.content === 'string' &&
-         ['general', 'trails', 'gear', 'safety', 'events'].includes(post.category);
+    typeof post.id === 'string' &&
+    typeof post.user_id === 'string' &&
+    typeof post.title === 'string' &&
+    typeof post.content === 'string' &&
+    ['general', 'trails', 'gear', 'safety', 'events'].includes(post.category);
 };
 
 export const validateForumComment = (comment: any): boolean => {
   return comment &&
-         typeof comment.id === 'string' &&
-         typeof comment.post_id === 'string' &&
-         typeof comment.user_id === 'string' &&
-         typeof comment.content === 'string';
+    typeof comment.id === 'string' &&
+    typeof comment.post_id === 'string' &&
+    typeof comment.user_id === 'string' &&
+    typeof comment.content === 'string';
 };

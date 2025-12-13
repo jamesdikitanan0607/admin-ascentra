@@ -3,9 +3,12 @@ import { Button } from './ui/button';
 import { Label } from './ui/label';
 import { Textarea } from './ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { apiClient } from '../api/client';
+import { SharedUserProfile } from '../api/shared-config';
+import { supabase } from '../api/supabaseClient';
 
 interface WarningModalProps {
-  user: any;
+  user: SharedUserProfile;
   onClose: () => void;
 }
 
@@ -13,8 +16,11 @@ export function WarningModal({ user, onClose }: WarningModalProps) {
   const [severity, setSeverity] = useState('low');
   const [type, setType] = useState('');
   const [message, setMessage] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [sendAppNotification, setSendAppNotification] = useState(true);
 
   const warningTemplates = {
+    // ... (templates remain the same)
     spam: 'Your account has been flagged for posting spam content. Please review our community guidelines.',
     inappropriate: 'Your recent post/comment contains inappropriate content that violates our community standards.',
     harassment: 'You have been reported for harassment. This behavior is not tolerated in our community.',
@@ -26,20 +32,55 @@ export function WarningModal({ user, onClose }: WarningModalProps) {
     setMessage(warningTemplates[template as keyof typeof warningTemplates]);
   };
 
-  const handleIssue = () => {
-    // Issue warning logic here
-    onClose();
+  const handleIssue = async () => {
+    if (!type || !message) {
+      alert('Please select a warning type and enter a message.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      const { data: { user: adminUser } } = await supabase.auth.getUser();
+      // Fallback to the recipient's ID if admin is not logged in (e.g. purely server-side action)
+      const actorId = adminUser?.id || user.id;
+
+      if (sendAppNotification) {
+        await apiClient.createNotification({
+          user_id: user.id,
+          recipient_id: user.id, // Add recipient_id as required by DB
+          actor_id: actorId,
+          type: 'system', // Changed from 'system_notification' to 'system'
+          title: `Warning: ${type.charAt(0).toUpperCase() + type.slice(1)}`,
+          message: message,
+          is_read: false,
+          metadata: {
+            severity,
+            warning_type: type,
+            issued_at: new Date().toISOString()
+          }
+        });
+      }
+
+      alert(sendAppNotification
+        ? 'Warning issued successfully. The user will be notified in the app.'
+        : 'Warning issued successfully.');
+      onClose();
+    } catch (error: any) {
+      console.error('Failed to issue warning:', error);
+      alert(`Failed to issue warning: ${error.message || 'Unknown error'}.`);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in">
       <div className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] overflow-auto animate-in slide-in-from-bottom-4">
+        {/* ... (header and user info remain the same) */}
         <div className="p-6 border-b border-[#E0E0E0] flex items-center justify-between">
           <h2>Issue Warning</h2>
-          <button
-            onClick={onClose}
-            className="p-2 hover:bg-[#FAFAFA] rounded-lg transition-colors"
-          >
+          <button onClick={onClose} className="p-2 hover:bg-[#FAFAFA] rounded-lg transition-colors">
             <XIcon className="w-5 h-5" />
           </button>
         </div>
@@ -49,8 +90,8 @@ export function WarningModal({ user, onClose }: WarningModalProps) {
             <div className="flex items-start gap-3">
               <AlertIcon className="w-5 h-5 text-[#f39c12] mt-0.5" />
               <div>
-                <p className="text-[#f39c12]">Issuing warning to: <strong>{user.name}</strong></p>
-                <p className="text-[#757575] mt-1">Current warnings: {user.warnings}</p>
+                <p className="text-[#f39c12]">Issuing warning to: <strong>{user.full_name || user.username}</strong></p>
+                <p className="text-[#757575] mt-1">User ID: {user.id}</p>
               </div>
             </div>
           </div>
@@ -102,6 +143,15 @@ export function WarningModal({ user, onClose }: WarningModalProps) {
             <h3 className="mb-2">Actions after issuing warning</h3>
             <div className="space-y-2">
               <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={sendAppNotification}
+                  onChange={(e) => setSendAppNotification(e.target.checked)}
+                  className="rounded border-[#E0E0E0]"
+                />
+                <span className="text-[#757575]">Send notification in the app</span>
+              </label>
+              <label className="flex items-center gap-2">
                 <input type="checkbox" className="rounded border-[#E0E0E0]" />
                 <span className="text-[#757575]">Send email notification</span>
               </label>
@@ -126,9 +176,10 @@ export function WarningModal({ user, onClose }: WarningModalProps) {
           </Button>
           <Button
             onClick={handleIssue}
+            disabled={isSubmitting}
             className="bg-[#f39c12] hover:bg-[#e67e22] text-white rounded-lg"
           >
-            Issue Warning
+            {isSubmitting ? 'Issuing...' : 'Issue Warning'}
           </Button>
         </div>
       </div>
@@ -139,8 +190,8 @@ export function WarningModal({ user, onClose }: WarningModalProps) {
 function XIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M18 6 6 18"/>
-      <path d="m6 6 12 12"/>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
     </svg>
   );
 }
@@ -148,8 +199,8 @@ function XIcon(props: any) {
 function AlertIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-      <path d="M12 9v4"/><path d="M12 17h.01"/>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+      <path d="M12 9v4" /><path d="M12 17h.01" />
     </svg>
   );
 }

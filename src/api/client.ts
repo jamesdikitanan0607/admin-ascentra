@@ -1,8 +1,8 @@
 import { API_CONFIG } from './config';
 import { supabase, supabaseAdmin } from './supabaseClient';
-import { 
-  SharedHikingSpot, 
-  SharedTrailRoute, 
+import {
+  SharedHikingSpot,
+  SharedTrailRoute,
   SharedUserProfile,
   SharedForumPost,
   SharedForumComment,
@@ -28,7 +28,7 @@ class ApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
-    
+
     try {
       const response = await fetch(url, {
         headers: this.headers,
@@ -84,7 +84,7 @@ class ApiClient {
       .from('profiles')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -95,7 +95,7 @@ class ApiClient {
       .select('*')
       .eq('id', id)
       .single();
-    
+
     if (error) throw error;
     return data;
   }
@@ -107,7 +107,7 @@ class ApiClient {
       .eq('id', id)
       .select()
       .single();
-    
+
     if (error) throw error;
     return updatedUser;
   }
@@ -117,7 +117,7 @@ class ApiClient {
       .from('profiles')
       .delete()
       .eq('id', id);
-    
+
     if (error) throw error;
   }
 
@@ -135,7 +135,7 @@ class ApiClient {
       .from('hiking_spots')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -146,7 +146,7 @@ class ApiClient {
       .select('*')
       .eq('hiking_spot_id', id)
       .single();
-    
+
     if (error) throw error;
     return data;
   }
@@ -157,7 +157,7 @@ class ApiClient {
       .insert(data)
       .select()
       .single();
-    
+
     if (error) throw error;
     return newSpot;
   }
@@ -169,7 +169,7 @@ class ApiClient {
       .eq('hiking_spot_id', id)
       .select()
       .single();
-    
+
     if (error) throw error;
     return updatedSpot;
   }
@@ -179,7 +179,7 @@ class ApiClient {
       .from('hiking_spots')
       .delete()
       .eq('hiking_spot_id', id);
-    
+
     if (error) throw error;
   }
 
@@ -189,7 +189,7 @@ class ApiClient {
       .from('trail_routes')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -200,7 +200,7 @@ class ApiClient {
       .select('*')
       .eq('hiking_spot_id', spotId)
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -211,7 +211,7 @@ class ApiClient {
       .insert(data)
       .select()
       .single();
-    
+
     if (error) throw error;
     return newRoute;
   }
@@ -223,7 +223,7 @@ class ApiClient {
       .eq('route_id', id)
       .select()
       .single();
-    
+
     if (error) throw error;
     return updatedRoute;
   }
@@ -233,7 +233,7 @@ class ApiClient {
       .from('trail_routes')
       .delete()
       .eq('route_id', id);
-    
+
     if (error) throw error;
   }
 
@@ -248,7 +248,7 @@ class ApiClient {
       `)
       .order('created_at', { ascending: false })
       .limit(limit);
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -262,7 +262,7 @@ class ApiClient {
       `)
       .eq('user_id', userId)
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -282,7 +282,7 @@ class ApiClient {
       `)
       .order('created_at', { ascending: false })
       .limit(50);
-    
+
     if (error) {
       console.error('Error in getReviews:', error);
       // Fallback to simpler query
@@ -291,11 +291,11 @@ class ApiClient {
         .select('*')
         .order('created_at', { ascending: false })
         .limit(50);
-      
+
       if (fallbackError) throw fallbackError;
       return fallbackData || [];
     }
-    
+
     return data || [];
   }
 
@@ -308,7 +308,7 @@ class ApiClient {
       `)
       .eq('hiking_spot_id', spotId)
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -319,7 +319,7 @@ class ApiClient {
       .insert(data)
       .select()
       .single();
-    
+
     if (error) throw error;
     return newReview;
   }
@@ -329,7 +329,7 @@ class ApiClient {
       .from('reviews')
       .delete()
       .eq('review_id', id);
-    
+
     if (error) throw error;
   }
 
@@ -364,7 +364,7 @@ class ApiClient {
         hike_records(count)
       `)
       .order('created_at', { ascending: false });
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -376,7 +376,7 @@ class ApiClient {
       .eq('is_verified', true)
       .order('average_rating', { ascending: false })
       .limit(10);
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -392,7 +392,7 @@ class ApiClient {
       .eq('is_public', true)
       .order('created_at', { ascending: false })
       .limit(20);
-    
+
     if (error) throw error;
     return data || [];
   }
@@ -409,7 +409,7 @@ class ApiClient {
       `)
       .order('created_at', { ascending: false })
       .limit(50);
-    
+
     if (error) {
       console.error('Error in getAllUserActivities:', error);
       // Fallback to simpler query if complex query fails
@@ -418,11 +418,11 @@ class ApiClient {
         .select('*')
         .order('created_at', { ascending: false })
         .limit(50);
-      
+
       if (fallbackError) throw fallbackError;
       return fallbackData || [];
     }
-    
+
     return data || [];
   }
 
@@ -481,11 +481,11 @@ class ApiClient {
       .from('forum_comments')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (postId) {
       query = query.eq('post_id', postId);
     }
-    
+
     const { data, error } = await query;
     if (error) throw error;
     return data || [];
@@ -526,11 +526,11 @@ class ApiClient {
       .from('forum_post_media')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (postId) {
       query = query.eq('post_id', postId);
     }
-    
+
     const { data, error } = await query;
     if (error) throw error;
     return data || [];
@@ -560,11 +560,11 @@ class ApiClient {
       .from('forum_likes')
       .select('*')
       .order('created_at', { ascending: false });
-    
+
     if (postId) {
       query = query.eq('post_id', postId);
     }
-    
+
     const { data, error } = await query;
     if (error) throw error;
     return data || [];
@@ -586,6 +586,18 @@ class ApiClient {
       .delete()
       .eq('id', id);
     if (error) throw error;
+  }
+
+  // Notifications
+  async createNotification(notification: any): Promise<any> {
+    const { data, error } = await supabaseAdmin
+      .from('notifications')
+      .insert(notification)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
   }
 
   async getSystemAnalytics(): Promise<any> {

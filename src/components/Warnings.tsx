@@ -3,13 +3,28 @@ import { apiClient } from '../api/client';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { SharedUserProfile } from '../api/shared-config';
+import { WarningModal } from './WarningModal';
+
+interface Warning extends SharedUserProfile {
+  warningId: number;
+  type: string;
+  severity: string;
+  message: string;
+  issuedBy: string;
+  status: string;
+  warningDate: string;
+}
 
 export function Warnings() {
-  const [selectedWarning, setSelectedWarning] = useState<any>(null);
+  const [selectedWarning, setSelectedWarning] = useState<Warning | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [showIssueModal, setShowIssueModal] = useState(false);
+  const [selectedUserForWarning, setSelectedUserForWarning] = useState<Warning | null>(null);
+
   const [filterSeverity, setFilterSeverity] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [warnings, setWarnings] = useState<any[]>([]);
+  const [warnings, setWarnings] = useState<Warning[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -19,16 +34,23 @@ export function Warnings() {
   const loadWarnings = async () => {
     try {
       setLoading(true);
-      // For now, we'll use mock data since warnings system isn't fully implemented in backend
-      setWarnings([
-        { id: 1, user: 'John Doe', email: 'john.doe@email.com', type: 'Spam', severity: 'medium', message: 'Your account has been flagged for posting spam content.', issuedBy: 'Admin Rachel', createdAt: '2024-11-15 10:30 AM', status: 'Active' },
-        { id: 2, user: 'Emily Davis', email: 'emily.d@email.com', type: 'Inappropriate Content', severity: 'low', message: 'Your recent post contains inappropriate content.', issuedBy: 'Moderator Mike', createdAt: '2024-11-14 03:15 PM', status: 'Active' },
-        { id: 3, user: 'John Doe', email: 'john.doe@email.com', type: 'Harassment', severity: 'high', message: 'You have been reported for harassment.', issuedBy: 'Admin Rachel', createdAt: '2024-11-13 09:45 AM', status: 'Active' },
-        { id: 4, user: 'John Doe', email: 'john.doe@email.com', type: 'Misinformation', severity: 'critical', message: 'You have shared misleading or false information.', issuedBy: 'Admin Rachel', createdAt: '2024-11-12 02:20 PM', status: 'Active' },
-        { id: 5, user: 'Tom Wilson', email: 'tom.w@email.com', type: 'Spam', severity: 'low', message: 'Please avoid posting duplicate content.', issuedBy: 'Moderator Mike', createdAt: '2024-11-10 11:00 AM', status: 'Resolved' },
-      ]);
+      // Fetch real users and map to warning structure
+      const users = await apiClient.getUsers();
+
+      const mappedWarnings: Warning[] = users.map((user, index) => ({
+        ...user,
+        warningId: index + 1, // Generate a temporary ID for the view
+        type: 'N/A',
+        severity: 'low', // Default severity
+        message: 'No warning details available.',
+        issuedBy: 'System',
+        status: user.is_active ? 'Active' : 'Inactive',
+        warningDate: user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'
+      }));
+
+      setWarnings(mappedWarnings);
     } catch (error) {
-      console.error('Failed to load warnings:', error);
+      console.error('Failed to load users for warnings:', error);
     } finally {
       setLoading(false);
     }
@@ -36,14 +58,19 @@ export function Warnings() {
 
   const filteredWarnings = warnings.filter(warning => {
     const matchesSeverity = filterSeverity === 'all' || warning.severity === filterSeverity;
-    const matchesSearch = warning.user.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                          warning.email.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesSearch = (warning.username || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (warning.email || '').toLowerCase().includes(searchQuery.toLowerCase());
     return matchesSeverity && matchesSearch;
   });
 
-  const handleViewDetails = (warning: any) => {
+  const handleViewDetails = (warning: Warning) => {
     setSelectedWarning(warning);
     setShowDetailModal(true);
+  };
+
+  const handleIssueWarning = (user: Warning) => {
+    setSelectedUserForWarning(user);
+    setShowIssueModal(true);
   };
 
   const severityColors = {
@@ -64,7 +91,7 @@ export function Warnings() {
       <div className="grid grid-cols-4 gap-6 mb-8">
         <div className="bg-white rounded-xl p-6 shadow-sm border border-[#E0E0E0]">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[#757575]">Total Warnings</span>
+            <span className="text-[#757575]">Total Users</span>
             <div className="w-10 h-10 rounded-lg bg-[#3498db]/10 flex items-center justify-center">
               <AlertIcon className="w-5 h-5 text-[#3498db]" />
             </div>
@@ -73,7 +100,7 @@ export function Warnings() {
         </div>
         <div className="bg-white rounded-xl p-6 shadow-sm border border-[#E0E0E0]">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[#757575]">Active Warnings</span>
+            <span className="text-[#757575]">Active Users</span>
             <div className="w-10 h-10 rounded-lg bg-[#f39c12]/10 flex items-center justify-center">
               <BellIcon className="w-5 h-5 text-[#f39c12]" />
             </div>
@@ -104,7 +131,7 @@ export function Warnings() {
       <div className="bg-white rounded-xl p-6 shadow-sm border border-[#E0E0E0] mb-6">
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="block text-[#757575] mb-2">Search Warnings</label>
+            <label className="block text-[#757575] mb-2">Search Users</label>
             <Input
               placeholder="Search by user or email..."
               value={searchQuery}
@@ -161,13 +188,13 @@ export function Warnings() {
             <tbody>
               {filteredWarnings.map((warning) => (
                 <tr
-                  key={warning.id}
+                  key={warning.warningId}
                   className="border-b border-[#EEEEEE] last:border-0 hover:bg-[#FAFAFA] transition-colors"
                 >
                   <td className="px-6 py-4">
                     <div>
-                      <p className="text-[#000000]">{warning.user}</p>
-                      <p className="text-[#757575]">{warning.email}</p>
+                      <p className="text-[#000000]">{warning.username || 'Unknown User'}</p>
+                      <p className="text-[#757575]">{warning.email || 'No Email'}</p>
                     </div>
                   </td>
                   <td className="px-6 py-4">
@@ -181,12 +208,11 @@ export function Warnings() {
                     </span>
                   </td>
                   <td className="px-6 py-4 text-[#757575]">{warning.issuedBy}</td>
-                  <td className="px-6 py-4 text-[#757575]">{warning.createdAt}</td>
+                  <td className="px-6 py-4 text-[#757575]">{warning.warningDate}</td>
                   <td className="px-6 py-4">
-                    <span className={`px-3 py-1 rounded-full ${
-                      warning.status === 'Active' ? 'bg-[#f39c12]/10 text-[#f39c12]' :
-                      'bg-[#4CAF50]/10 text-[#4CAF50]'
-                    }`}>
+                    <span className={`px-3 py-1 rounded-full ${warning.status === 'Active' ? 'bg-[#4CAF50]/10 text-[#4CAF50]' :
+                      'bg-[#f39c12]/10 text-[#f39c12]'
+                      }`}>
                       {warning.status}
                     </span>
                   </td>
@@ -200,6 +226,7 @@ export function Warnings() {
                         <EyeIcon className="w-4 h-4" />
                       </button>
                       <button
+                        onClick={() => handleIssueWarning(warning)}
                         className="p-2 text-[#757575] hover:bg-[#757575]/10 rounded-lg transition-colors"
                         title="Send Notification"
                       >
@@ -228,11 +255,21 @@ export function Warnings() {
           setSelectedWarning(null);
         }} />
       )}
+
+      {showIssueModal && selectedUserForWarning && (
+        <WarningModal
+          user={selectedUserForWarning}
+          onClose={() => {
+            setShowIssueModal(false);
+            setSelectedUserForWarning(null);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function WarningDetailModal({ warning, onClose }: any) {
+function WarningDetailModal({ warning, onClose }: { warning: Warning, onClose: () => void }) {
   const severityColors = {
     low: { bg: 'bg-[#4CAF50]/10', border: 'border-[#4CAF50]/20', text: 'text-[#4CAF50]' },
     medium: { bg: 'bg-[#f39c12]/10', border: 'border-[#f39c12]/20', text: 'text-[#f39c12]' },
@@ -274,11 +311,11 @@ function WarningDetailModal({ warning, onClose }: any) {
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 bg-[#FAFAFA] rounded-lg">
               <span className="text-[#757575]">Warning ID:</span>
-              <span>#{warning.id}</span>
+              <span>#{warning.warningId}</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-[#FAFAFA] rounded-lg">
               <span className="text-[#757575]">User:</span>
-              <span>{warning.user} ({warning.email})</span>
+              <span>{warning.username} ({warning.email})</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-[#FAFAFA] rounded-lg">
               <span className="text-[#757575]">Issued By:</span>
@@ -286,14 +323,13 @@ function WarningDetailModal({ warning, onClose }: any) {
             </div>
             <div className="flex items-center justify-between p-3 bg-[#FAFAFA] rounded-lg">
               <span className="text-[#757575]">Date & Time:</span>
-              <span>{warning.createdAt}</span>
+              <span>{warning.warningDate}</span>
             </div>
             <div className="flex items-center justify-between p-3 bg-[#FAFAFA] rounded-lg">
               <span className="text-[#757575]">Status:</span>
-              <span className={`px-3 py-1 rounded-full ${
-                warning.status === 'Active' ? 'bg-[#f39c12]/10 text-[#f39c12]' :
-                'bg-[#4CAF50]/10 text-[#4CAF50]'
-              }`}>
+              <span className={`px-3 py-1 rounded-full ${warning.status === 'Active' ? 'bg-[#4CAF50]/10 text-[#4CAF50]' :
+                'bg-[#f39c12]/10 text-[#f39c12]'
+                }`}>
                 {warning.status}
               </span>
             </div>
@@ -316,14 +352,14 @@ function WarningDetailModal({ warning, onClose }: any) {
                 <div className="w-2 h-2 rounded-full bg-[#3498db] mt-2"></div>
                 <div className="flex-1">
                   <p className="text-[#000000]">Warning issued</p>
-                  <p className="text-[#757575]">{warning.createdAt} by {warning.issuedBy}</p>
+                  <p className="text-[#757575]">{warning.warningDate} by {warning.issuedBy}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3 p-3 bg-[#FAFAFA] rounded-lg">
                 <div className="w-2 h-2 rounded-full bg-[#4CAF50] mt-2"></div>
                 <div className="flex-1">
                   <p className="text-[#000000]">Email notification sent</p>
-                  <p className="text-[#757575]">{warning.createdAt}</p>
+                  <p className="text-[#757575]">{warning.warningDate}</p>
                 </div>
               </div>
             </div>
@@ -355,8 +391,8 @@ function WarningDetailModal({ warning, onClose }: any) {
 function AlertIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
-      <path d="M12 9v4"/><path d="M12 17h.01"/>
+      <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
+      <path d="M12 9v4" /><path d="M12 17h.01" />
     </svg>
   );
 }
@@ -364,8 +400,8 @@ function AlertIcon(props: any) {
 function BellIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>
-      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
     </svg>
   );
 }
@@ -373,9 +409,9 @@ function BellIcon(props: any) {
 function WarningIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M12 9v4"/>
-      <path d="M12 17h.01"/>
-      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+      <path d="M12 9v4" />
+      <path d="M12 17h.01" />
+      <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" />
     </svg>
   );
 }
@@ -383,10 +419,10 @@ function WarningIcon(props: any) {
 function CalendarIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <rect width="18" height="18" x="3" y="4" rx="2" ry="2"/>
-      <path d="M16 2v4"/>
-      <path d="M8 2v4"/>
-      <path d="M3 10h18"/>
+      <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+      <path d="M16 2v4" />
+      <path d="M8 2v4" />
+      <path d="M3 10h18" />
     </svg>
   );
 }
@@ -394,8 +430,8 @@ function CalendarIcon(props: any) {
 function EyeIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-      <circle cx="12" cy="12" r="3"/>
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
@@ -403,8 +439,8 @@ function EyeIcon(props: any) {
 function SendIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="m22 2-7 20-4-9-9-4Z"/>
-      <path d="M22 2 11 13"/>
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
     </svg>
   );
 }
@@ -412,7 +448,7 @@ function SendIcon(props: any) {
 function CheckIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M20 6 9 17l-5-5"/>
+      <path d="M20 6 9 17l-5-5" />
     </svg>
   );
 }
@@ -420,8 +456,8 @@ function CheckIcon(props: any) {
 function XIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M18 6 6 18"/>
-      <path d="m6 6 12 12"/>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
     </svg>
   );
 }
@@ -429,9 +465,10 @@ function XIcon(props: any) {
 function InfoIcon(props: any) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <circle cx="12" cy="12" r="10"/>
-      <path d="M12 16v-4"/>
-      <path d="M12 8h.01"/>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 16v-4" />
+      <path d="M12 8h.01" />
     </svg>
   );
 }
+
